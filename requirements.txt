@@ -1,0 +1,25 @@
+# PDF Processing
+PyMuPDF==1.23.14
+pytesseract==0.3.10
+Pillow==10.0.1
+
+# Text Processing and Embeddings (compatible versions)
+sentence-transformers==2.3.1
+transformers==4.35.2
+torch==2.1.1
+numpy==1.24.3
+huggingface-hub==0.20.3
+
+# Vector Database
+chromadb==0.4.22
+
+# Web Backend
+Flask==3.0.0
+Flask-CORS==4.0.0
+
+# Desktop Frontend
+pywebview==4.4.1
+
+# Utilities
+python-dotenv==1.0.0
+tqdm==4.66.1

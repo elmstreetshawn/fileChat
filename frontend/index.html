@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>PDF ChatBot - Local AI Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 0 30px rgba(0,0,0,0.1);
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            background: #343a40;
+            color: white;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            padding: 20px;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .input-area {
+            padding: 20px;
+            border-top: 1px solid #e9ecef;
+            background: white;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.assistant {
+            background: white;
+            border: 1px solid #e9ecef;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .message.system {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            text-align: center;
+            margin: 0 auto;
+        }
+
+        .input-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-form input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-upload {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .file-upload {
+            margin-bottom: 20px;
+        }
+
+        .file-upload input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        
+        .file-label {
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .checkbox-label {
+            display: block;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        
+        .checkbox-label input[type="checkbox"] {
+            margin-right: 8px;
+        }
+
+        .documents-list {
+            margin-top: 20px;
+        }
+
+        .document-item {
+            padding: 10px;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+            position: relative;
+        }
+
+        .document-item:hover {
+            background: #e9ecef;
+        }
+
+        .document-item.active {
+            background: #007bff;
+            color: white;
+        }
+
+        .document-item .filename {
+            font-weight: 500;
+            margin-bottom: 4px;
+            padding-right: 25px; /* Make room for delete button */
+        }
+
+        .document-item .meta {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        
+        .delete-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        
+        .delete-btn:hover {
+            opacity: 1;
+        }
+        
+        .document-item.active .delete-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .status.loading {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .model-status {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            padding: 15px;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>📄 PDF ChatBot</h2>
+                <p>Local AI Assistant</p>
+            </div>
+            
+            <div class="sidebar-content">
+                <!-- Model Status -->
+                <div id="modelStatus" class="model-status status loading">
+                    <div class="spinner"></div> Loading models...
+                </div>
+                    <label for="fileInput" class="file-label">Select PDF file</label>
+                <!-- File Upload -->
+                <div class="file-upload">
+                    <h4>📁 Upload PDF</h4>
+                    <label for="fileInput" class="file-label">Select PDF file</label>
+                    <input type="file" id="fileInput" accept=".pdf" />
+                    
+                    <label for="useOcr" class="checkbox-label">
+                        <input type="checkbox" id="useOcr" title="Enable OCR for scanned documents">
+                        Use OCR for scanned documents
+                    </label>
+                    
+                    <button class="btn btn-primary btn-upload" onclick="uploadFile()">
+                        Upload & Process
+                    </button>
+                </div>
+                
+                <!-- Documents List -->
+                <div class="documents-list">
+                    <h4>📚 Your Documents</h4>
+                    <div id="documentsList">
+                        <div class="loading">Loading documents...</div>
+                    </div>
+                </div>
+                
+                <!-- Statistics -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalDocs">0</div>
+                        <div class="stat-label">Documents</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalChunks">0</div>
+                        <div class="stat-label">Chunks</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 id="currentDocTitle">Select a document to start chatting</h1>
+                <p id="currentDocMeta" class="text-muted"></p>
+            </div>
+            
+            <div class="chat-area">
+                <div class="messages" id="messages">
+                    <div class="message system">
+                        Welcome! Upload a PDF document and start asking questions about it.
+                    </div>
+                </div>
+                
+                <div class="input-area">
+                    <div class="input-form">
+                        <input type="text" id="messageInput" placeholder="Ask a question about the document..." disabled>
+                        <button class="btn btn-primary" onclick="sendMessage()" id="sendBtn" disabled>
+                            Send
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentDocId = null;
+        let modelsLoaded = false;
+        
+        // API base URL
+        const API_BASE = '/api';
+        
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            checkModelStatus();
+            loadDocuments();
+            loadStats();
+            
+            // Enable enter key for sending messages
+            document.getElementById('messageInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        });
+        
+        // Check model loading status
+        async function checkModelStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/models/status`);
+                const data = await response.json();
+                
+                if (data.status) {
+                    modelsLoaded = true;
+                    document.getElementById('modelStatus').className = 'model-status status success';
+                    document.getElementById('modelStatus').innerHTML = '✅ Models Ready';
+                    enableChat();
+                } else {
+                    // Try to load models
+                    loadModels();
+                }
+            } catch (error) {
+                document.getElementById('modelStatus').className = 'model-status status error';
+                document.getElementById('modelStatus').innerHTML = '❌ Connection Error';
+            }
+        }
+        
+        // Load AI models
+        async function loadModels() {
+            document.getElementById('modelStatus').className = 'model-status status loading';
+            document.getElementById('modelStatus').innerHTML = '<div class="spinner"></div> Loading AI models...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/models/load`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    modelsLoaded = true;
+                    document.getElementById('modelStatus').className = 'model-status status success';
+                    document.getElementById('modelStatus').innerHTML = '✅ Models Ready';
+                    enableChat();
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                document.getElementById('modelStatus').className = 'model-status status error';
+                document.getElementById('modelStatus').innerHTML = `❌ Failed: ${error.message}`;
+            }
+        }
+        
+        // Enable chat functionality
+        function enableChat() {
+            if (currentDocId && modelsLoaded) {
+                document.getElementById('messageInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+        
+        // Delete document
+        async function deleteDocument(event, docId, filename) {
+            event.stopPropagation(); // Prevent selecting the document
+            
+            if (!confirm(`Are you sure you want to delete "${filename}"? This action cannot be undone.`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/documents/${docId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    // If this was the currently selected document, clear the chat
+                    if (currentDocId === docId) {
+                        currentDocId = null;
+                        document.getElementById('currentDocTitle').textContent = 'Select a document to start chatting';
+                        document.getElementById('currentDocMeta').textContent = '';
+                        document.getElementById('messages').innerHTML = '<div class="message system">Welcome! Upload a PDF document and start asking questions about it.</div>';
+                        document.getElementById('messageInput').disabled = true;
+                        document.getElementById('sendBtn').disabled = true;
+                    }
+                    
+                    // Reload documents list and stats
+                    await loadDocuments();
+                    await loadStats();
+                    
+                    alert(`Document "${filename}" deleted successfully!`);
+                } else {
+                    alert(`Failed to delete document: ${data.message}`);
+                }
+            } catch (error) {
+                console.error('Delete error:', error);
+                alert(`Error deleting document: ${error.message}`);
+            }
+        }
+        
+        // Load documents list
+        async function loadDocuments() {
+            try {
+                const response = await fetch(`${API_BASE}/documents`);
+                const data = await response.json();
+                
+                const docsList = document.getElementById('documentsList');
+                
+                if (data.success && data.documents.length > 0) {
+                    docsList.innerHTML = data.documents.map(doc => `
+                        <div class="document-item" onclick="selectDocument('${doc.id}', '${doc.file_name}')">
+                            <div class="filename">${doc.file_name}</div>
+                            <div class="meta">${doc.chunk_count || 0} chunks • ${(doc.total_pages || 'Unknown')} pages • ${doc.upload_date.split('T')[0]}</div>
+                            <button class="delete-btn" onclick="deleteDocument(event, '${doc.id}', '${doc.file_name}')" title="Delete document">×</button>
+                        </div>
+                    `).join('');
+                } else {
+                    docsList.innerHTML = '<div class="text-muted">No documents uploaded yet</div>';
+                }
+            } catch (error) {
+                document.getElementById('documentsList').innerHTML = '<div class="text-danger">Error loading documents</div>';
+            }
+        }
+        
+        // Select a document for chat
+        function selectDocument(docId, filename) {
+            currentDocId = docId;
+            
+            // Update UI
+            document.getElementById('currentDocTitle').textContent = `💬 Chat with: ${filename}`;
+            
+            // Update active document in sidebar
+            document.querySelectorAll('.document-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Find and activate the clicked document item
+            const clickedItem = document.querySelector(`[onclick*="${docId}"]`);
+            if (clickedItem) {
+                clickedItem.classList.add('active');
+            }
+            
+            // Clear chat messages
+            const messages = document.getElementById('messages');
+            messages.innerHTML = '<div class="message system">Document selected. Ask your questions!</div>';
+            
+            // Enable chat if models are loaded
+            enableChat();
+            
+            // Load chat history
+            loadChatHistory(docId);
+        }
+        
+        // Load chat history for document
+        async function loadChatHistory(docId) {
+            try {
+                const response = await fetch(`${API_BASE}/chat/${docId}/history`);
+                const data = await response.json();
+                
+                if (data.success && data.history.length > 0) {
+                    const messages = document.getElementById('messages');
+                    
+                    data.history.forEach(exchange => {
+                        messages.innerHTML += `
+                            <div class="message user">${exchange.question}</div>
+                            <div class="message assistant">${exchange.answer}</div>
+                        `;
+                    });
+                    
+                    messages.scrollTop = messages.scrollHeight;
+                }
+            } catch (error) {
+                console.error('Error loading chat history:', error);
+            }
+        }
+        
+        // Upload and process PDF file
+        async function uploadFile() {
+            console.log('Upload button clicked'); // Debug log
+            
+            const fileInput = document.getElementById('fileInput');
+            const useOcr = document.getElementById('useOcr').checked;
+            
+            if (!fileInput || !fileInput.files.length) {
+                alert('Please select a PDF file');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('use_ocr', useOcr);
+            
+            // Show upload progress - find button reliably
+            const uploadBtn = document.querySelector('.btn-upload');
+            const originalText = uploadBtn.innerHTML;
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<div class="spinner"></div> Processing...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/documents/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Reset form
+                    fileInput.value = '';
+                    
+                    // Reload documents list
+                    await loadDocuments();
+                    await loadStats();
+                    
+                    // Auto-select the uploaded document
+                    selectDocument(data.doc_id, data.metadata.title || 'Uploaded Document');
+                    
+                    alert(`Document processed successfully! ${data.message}`);
+                } else {
+                    alert(`Upload failed: ${data.message}`);
+                }
+            } catch (error) {
+                console.error('Upload error:', error); // Debug log
+                alert(`Upload error: ${error.message}`);
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = originalText;
+            }
+        }
+        
+        // Send chat message
+        async function sendMessage() {
+            console.log('Send message clicked'); // Debug log
+            
+            const messageInput = document.getElementById('messageInput');
+            const question = messageInput.value.trim();
+            
+            console.log('Current doc ID:', currentDocId); // Debug log
+            console.log('Question:', question); // Debug log
+            
+            if (!question || !currentDocId) {
+                console.log('Missing question or document ID'); // Debug log
+                return;
+            }
+            
+            // Add user message to chat
+            const messages = document.getElementById('messages');
+            messages.innerHTML += `<div class="message user">${question}</div>`;
+            
+            // Show thinking indicator
+            messages.innerHTML += `<div class="message assistant" id="thinking"><div class="spinner"></div> Thinking...</div>`;
+            messages.scrollTop = messages.scrollHeight;
+            
+            // Clear input
+            messageInput.value = '';
+            
+            try {
+                const response = await fetch(`${API_BASE}/chat/${currentDocId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ question })
+                });
+                const data = await response.json();
+                
+                // Remove thinking indicator
+                const thinkingElement = document.getElementById('thinking');
+                if (thinkingElement) {
+                    thinkingElement.remove();
+                }
+                
+                if (data.success) {
+                    // Add assistant response
+                    messages.innerHTML += `<div class="message assistant">${data.answer}</div>`;
+                } else {
+                    messages.innerHTML += `<div class="message assistant">Sorry, I encountered an error: ${data.message}</div>`;
+                }
+                
+                messages.scrollTop = messages.scrollHeight;
+                
+            } catch (error) {
+                console.error('Chat error:', error); // Debug log
+                const thinkingElement = document.getElementById('thinking');
+                if (thinkingElement) {
+                    thinkingElement.remove();
+                }
+                messages.innerHTML += `<div class="message assistant">Sorry, I couldn't process your question due to a connection error.</div>`;
+                messages.scrollTop = messages.scrollHeight;
+            }
+        }
+        
+        // Load statistics
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('totalDocs').textContent = data.stats.total_documents || 0;
+                    document.getElementById('totalChunks').textContent = data.stats.total_chunks || 0;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+    </script>
+</body>
+</html>
